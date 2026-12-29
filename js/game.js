@@ -7,6 +7,7 @@ import { Bullet } from "./entities/bullet.js";
 import { Particle } from "./entities/particle.js";
 import { Explosion } from "./entities/explosion.js";
 import { FloatingText } from "./entities/floatingText.js";
+import { PowerUp, POWERUP_TYPES } from "./entities/powerup.js";
 import { circlesCollide } from "./systems/collision.js";
 import { spawnWave } from "./systems/spawner.js";
 import { HudSystem } from "./systems/hud.js";
@@ -45,6 +46,8 @@ export class Game {
     this.particles = [];
     this.explosions = [];
     this.floatingTexts = [];
+    this.powerups = [];
+    this.activePowerUps = { shield: 0, overdrive: 0, triple: 0 };
     this.shakeTime = 0;
     this.shakeIntensity = 0;
 
@@ -107,6 +110,48 @@ export class Game {
       btn.addEventListener("click", () => this.selectWeapon(idx));
       bar.appendChild(btn);
     });
+  }
+
+  _applyPowerUp(pu) {
+    const spec = pu.spec;
+    this.audio.waveClear();
+    if (pu.type === "repair") {
+      this.health = Math.min(this.maxHealth, this.health + 30);
+      this.hud.update(this._stats());
+    } else {
+      this.activePowerUps[pu.type] = spec.duration;
+      if (pu.type === "shield") {
+        this.player.invulnerableTimer = Math.max(this.player.invulnerableTimer, spec.duration);
+      }
+    }
+    this.floatingTexts.push(new FloatingText(pu.x, pu.y, spec.label, spec.color));
+    this._renderPowerUpHud();
+  }
+
+  _updatePowerUpTimers(dt) {
+    let changed = false;
+    for (const key of Object.keys(this.activePowerUps)) {
+      if (this.activePowerUps[key] > 0) {
+        this.activePowerUps[key] = Math.max(0, this.activePowerUps[key] - dt);
+        changed = true;
+      }
+    }
+    if (changed) this._renderPowerUpHud();
+  }
+
+  _renderPowerUpHud() {
+    const container = document.getElementById("powerup-hud");
+    if (!container) return;
+    container.innerHTML = "";
+    for (const [key, timeLeft] of Object.entries(this.activePowerUps)) {
+      if (timeLeft <= 0) continue;
+      const spec = POWERUP_TYPES[key];
+      const chip = document.createElement("div");
+      chip.className = "powerup-chip";
+      chip.style.setProperty("--chip-color", spec.color);
+      chip.textContent = `${spec.label} ${timeLeft.toFixed(1)}s`;
+      container.appendChild(chip);
+    }
   }
 
   _bindUI() {
@@ -174,6 +219,8 @@ export class Game {
     this.particles = [];
     this.explosions = [];
     this.floatingTexts = [];
+    this.powerups = [];
+    this.activePowerUps = { shield: 0, overdrive: 0, triple: 0 };
     this.shakeTime = 0;
     this.shakeIntensity = 0;
     this.player.reset(this.bounds.width / 2, this.bounds.height / 2);
@@ -220,21 +267,30 @@ export class Game {
       }
     }
 
-    if (this.input.fire && this.player.canFire() && this.bullets.length < CONFIG.BULLET.MAX_ACTIVE + 12) {
+    if (this.input.fire && this.player.canFire() && this.bullets.length < CONFIG.BULLET.MAX_ACTIVE + 16) {
       const weapon = this.currentWeapon;
       const cos = Math.cos(this.player.angle);
       const sin = Math.sin(this.player.angle);
       const noseX = this.player.x + cos * 18;
       const noseY = this.player.y + sin * 18;
 
-      for (const shot of weapon.shots) {
+      const shots = [...weapon.shots];
+      if (this.activePowerUps.triple > 0) {
+        shots.push({ angleOffset: -0.28, sideOffset: 0 }, { angleOffset: 0.28, sideOffset: 0 });
+      }
+      const overdrive = this.activePowerUps.overdrive > 0;
+      const shotStyle = overdrive
+        ? { ...weapon, color: "#ffb830", glow: "#ff9900", width: weapon.width + 2, speed: weapon.speed * 1.15 }
+        : weapon;
+
+      for (const shot of shots) {
         const sx = noseX - sin * shot.sideOffset;
         const sy = noseY + cos * shot.sideOffset;
-        this.bullets.push(new Bullet(sx, sy, this.player.angle + shot.angleOffset, weapon));
+        this.bullets.push(new Bullet(sx, sy, this.player.angle + shot.angleOffset, shotStyle));
       }
-      this._spawnExplosion(noseX, noseY, weapon.color, 4, 95);
+      this._spawnExplosion(noseX, noseY, shotStyle.color, 4, 95);
       this.player.markFired();
-      this.player.fireCooldown = weapon.cooldown;
+      this.player.fireCooldown = overdrive ? weapon.cooldown * 0.55 : weapon.cooldown;
       this.audio.shoot();
     }
 
@@ -251,6 +307,11 @@ export class Game {
 
     for (const ft of this.floatingTexts) ft.update(dt);
     this.floatingTexts = this.floatingTexts.filter((ft) => !ft.dead);
+
+    for (const pu of this.powerups) pu.update(dt, this.bounds);
+    this.powerups = this.powerups.filter((pu) => !pu.expired);
+
+    this._updatePowerUpTimers(dt);
 
     if (this.shakeTime > 0) this.shakeTime = Math.max(0, this.shakeTime - dt);
 
@@ -299,6 +360,11 @@ export class Game {
           }
           this._checkWeaponUnlocks();
           this.floatingTexts.push(new FloatingText(m.x, m.y, `+${m.score}`, m.style?.particleColor || "#ffb830"));
+
+          // 22% chance to drop a collectible power-up
+          if (Math.random() < 0.22) {
+            this.powerups.push(new PowerUp(m.x, m.y));
+          }
           this.audio.explosion(m.size);
           this._spawnExplosion(
             m.x,
@@ -325,8 +391,17 @@ export class Game {
       this.hud.update(this._stats());
     }
 
+    // Player vs Power-Ups
+    for (let i = this.powerups.length - 1; i >= 0; i--) {
+      const pu = this.powerups[i];
+      if (circlesCollide(this.player, pu)) {
+        this._applyPowerUp(pu);
+        this.powerups.splice(i, 1);
+      }
+    }
+
     // Player vs Meteors
-    if (!this.player.isInvulnerable()) {
+    if (!this.player.isInvulnerable() && this.activePowerUps.shield <= 0) {
       for (const m of this.meteors) {
         if (circlesCollide(this.player, m)) {
           const damage = CONFIG.METEOR_DAMAGE[m.size] ?? 20;
@@ -359,6 +434,7 @@ export class Game {
     this.background.render(ctx);
 
     for (const m of this.meteors) m.draw(ctx);
+    for (const pu of this.powerups) pu.draw(ctx);
     for (const b of this.bullets) b.draw(ctx);
     for (const e of this.explosions) e.draw(ctx);
     for (const p of this.particles) p.draw(ctx);

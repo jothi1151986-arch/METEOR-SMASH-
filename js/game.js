@@ -193,11 +193,11 @@ export class Game {
             this._saveHighScore();
           }
           this.audio.explosion(m.size);
-          this._spawnExplosion(m.x, m.y, m.size === "small" ? "#ff6b6b" : "#ffb830", 12, 160);
+          this._spawnExplosion(m.x, m.y, m.style?.particleColor || "#ffb830", 12, 160);
 
           if (m.nextSize) {
             for (let k = 0; k < m.splitCount; k++) {
-              newMeteors.push(new Meteor(m.x, m.y, m.nextSize));
+              newMeteors.push(new Meteor(m.x, m.y, m.nextSize, m.type));
             }
           }
         }

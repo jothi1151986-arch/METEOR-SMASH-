@@ -147,6 +147,20 @@ export class Game {
   update(dt) {
     this.player.update(dt, this.input, this.bounds);
 
+    // Emit glowing ion engine trail particles while thrusting
+    if (this.player.thrusting && this.particles.length < 180) {
+      const cos = Math.cos(this.player.angle);
+      const sin = Math.sin(this.player.angle);
+      for (const offsetY of [-7, 7]) {
+        const px = this.player.x - cos * 14 - sin * offsetY;
+        const py = this.player.y - sin * 14 + cos * offsetY;
+        const p = new Particle(px, py, Math.random() < 0.5 ? "#38f3ff" : "#ffb830", 70, 0.24);
+        p.vx = -cos * (110 + Math.random() * 60) + (Math.random() - 0.5) * 35;
+        p.vy = -sin * (110 + Math.random() * 60) + (Math.random() - 0.5) * 35;
+        this.particles.push(p);
+      }
+    }
+
     if (this.input.fire && this.player.canFire() && this.bullets.length < CONFIG.BULLET.MAX_ACTIVE) {
       const noseX = this.player.x + Math.cos(this.player.angle) * 18;
       const noseY = this.player.y + Math.sin(this.player.angle) * 18;

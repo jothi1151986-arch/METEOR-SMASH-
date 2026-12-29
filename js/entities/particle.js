@@ -1,3 +1,6 @@
+/**
+ * Glowing spark / debris particle rendered as a velocity-aligned streak (Phase 8).
+ */
 export class Particle {
   constructor(x, y, color = "#ffb830", speed = 140, life = 0.55) {
     const angle = Math.random() * Math.PI * 2;
@@ -28,9 +31,17 @@ export class Particle {
     const alpha = Math.max(0, this.life / this.maxLife);
     ctx.save();
     ctx.globalAlpha = alpha;
+    ctx.strokeStyle = this.color;
+    ctx.lineWidth = this.size * 0.85;
+    ctx.lineCap = "round";
+    ctx.beginPath();
+    ctx.moveTo(this.x, this.y);
+    ctx.lineTo(this.x - this.vx * 0.032, this.y - this.vy * 0.032);
+    ctx.stroke();
+
     ctx.fillStyle = this.color;
     ctx.beginPath();
-    ctx.arc(this.x, this.y, this.size, 0, Math.PI * 2);
+    ctx.arc(this.x, this.y, this.size * 0.55, 0, Math.PI * 2);
     ctx.fill();
     ctx.restore();
   }

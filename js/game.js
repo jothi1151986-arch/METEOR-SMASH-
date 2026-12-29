@@ -11,6 +11,7 @@ import { circlesCollide } from "./systems/collision.js";
 import { spawnWave } from "./systems/spawner.js";
 import { HudSystem } from "./systems/hud.js";
 import { BackgroundSystem } from "./systems/background.js";
+import { WEAPONS, isWeaponUnlocked } from "./systems/weapons.js";
 
 /**
  * Core Game controller for METEOR SMASH.
@@ -35,6 +36,8 @@ export class Game {
     this.maxHealth = CONFIG.PLAYER.MAX_HEALTH;
     this.health = this.maxHealth;
     this.highScore = this._loadHighScore();
+    this.weaponIndex = 0;
+    this.unlockedWeaponIds = new Set(["pulse"]);
 
     this.player = new Player(this.bounds.width / 2, this.bounds.height / 2);
     this.meteors = [];
@@ -52,10 +55,58 @@ export class Game {
       if (this.state === "playing") this.setState("paused");
       else if (this.state === "paused") this.setState("playing");
     };
+    this.input.onWeaponSelect = (idx) => this.selectWeapon(idx);
 
     this._bindUI();
+    this._renderWeaponBar();
     this.hud.update(this._stats());
     this.hud.setState("menu");
+  }
+
+  get currentWeapon() {
+    return WEAPONS[this.weaponIndex] || WEAPONS[0];
+  }
+
+  selectWeapon(idx) {
+    const weapon = WEAPONS[idx];
+    if (!weapon) return;
+    if (!isWeaponUnlocked(weapon, Math.max(this.score, this.highScore))) return;
+    this.weaponIndex = idx;
+    this._renderWeaponBar();
+  }
+
+  _checkWeaponUnlocks() {
+    const best = Math.max(this.score, this.highScore);
+    let changed = false;
+    for (const w of WEAPONS) {
+      if (!this.unlockedWeaponIds.has(w.id) && isWeaponUnlocked(w, best)) {
+        this.unlockedWeaponIds.add(w.id);
+        this.floatingTexts.push(
+          new FloatingText(this.bounds.width / 2, 110, `UNLOCKED: ${w.name}!`, w.color)
+        );
+        changed = true;
+      }
+    }
+    if (changed) this._renderWeaponBar();
+  }
+
+  _renderWeaponBar() {
+    const bar = document.getElementById("weapon-bar");
+    if (!bar) return;
+    const best = Math.max(this.score, this.highScore);
+    bar.innerHTML = "";
+
+    WEAPONS.forEach((w, idx) => {
+      const unlocked = isWeaponUnlocked(w, best);
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = `weapon-btn${idx === this.weaponIndex ? " active" : ""}${unlocked ? "" : " locked"}`;
+      btn.style.setProperty("--weapon-color", w.color);
+      btn.disabled = !unlocked;
+      btn.textContent = unlocked ? `[${w.key}] ${w.name}` : `[${w.key}] ${w.unlockScore}+`;
+      btn.addEventListener("click", () => this.selectWeapon(idx));
+      bar.appendChild(btn);
+    });
   }
 
   _bindUI() {
@@ -127,6 +178,8 @@ export class Game {
     this.shakeIntensity = 0;
     this.player.reset(this.bounds.width / 2, this.bounds.height / 2);
     this.meteors = spawnWave(this.wave, this.bounds, this.player);
+    this._checkWeaponUnlocks();
+    this._renderWeaponBar();
     this.hud.update(this._stats());
     this.setState("playing");
   }
@@ -167,12 +220,21 @@ export class Game {
       }
     }
 
-    if (this.input.fire && this.player.canFire() && this.bullets.length < CONFIG.BULLET.MAX_ACTIVE) {
-      const noseX = this.player.x + Math.cos(this.player.angle) * 18;
-      const noseY = this.player.y + Math.sin(this.player.angle) * 18;
-      this.bullets.push(new Bullet(noseX, noseY, this.player.angle));
-      this._spawnExplosion(noseX, noseY, "#7bf6ff", 4, 95);
+    if (this.input.fire && this.player.canFire() && this.bullets.length < CONFIG.BULLET.MAX_ACTIVE + 12) {
+      const weapon = this.currentWeapon;
+      const cos = Math.cos(this.player.angle);
+      const sin = Math.sin(this.player.angle);
+      const noseX = this.player.x + cos * 18;
+      const noseY = this.player.y + sin * 18;
+
+      for (const shot of weapon.shots) {
+        const sx = noseX - sin * shot.sideOffset;
+        const sy = noseY + cos * shot.sideOffset;
+        this.bullets.push(new Bullet(sx, sy, this.player.angle + shot.angleOffset, weapon));
+      }
+      this._spawnExplosion(noseX, noseY, weapon.color, 4, 95);
       this.player.markFired();
+      this.player.fireCooldown = weapon.cooldown;
       this.audio.shoot();
     }
 
@@ -235,6 +297,7 @@ export class Game {
             this.highScore = this.score;
             this._saveHighScore();
           }
+          this._checkWeaponUnlocks();
           this.floatingTexts.push(new FloatingText(m.x, m.y, `+${m.score}`, m.style?.particleColor || "#ffb830"));
           this.audio.explosion(m.size);
           this._spawnExplosion(

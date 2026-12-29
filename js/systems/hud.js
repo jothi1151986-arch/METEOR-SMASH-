@@ -4,6 +4,7 @@
 export class HudSystem {
   constructor() {
     this.hud = document.getElementById("hud");
+    this.weaponBar = document.getElementById("weapon-bar");
     this.fireBtn = document.getElementById("fire-btn");
     this.scoreEl = document.getElementById("hud-score");
     this.waveEl = document.getElementById("hud-wave");
@@ -48,6 +49,7 @@ export class HudSystem {
     this.pauseScreen.classList.toggle("hidden", state !== "paused");
     this.gameoverScreen.classList.toggle("hidden", state !== "gameover");
     this.hud.classList.toggle("hidden", state === "menu");
+    this.weaponBar?.classList.toggle("hidden", state !== "playing");
     this.fireBtn?.classList.toggle("hidden", state !== "playing");
 
     if (state === "gameover" && stats) {

@@ -7,6 +7,7 @@ export class InputHandler {
     this.keys = new Set();
     this.firePressed = false;
     this.onPauseToggle = null;
+    this.onWeaponSelect = null;
 
     this._handleKeyDown = (e) => {
       const code = e.code;
@@ -16,6 +17,12 @@ export class InputHandler {
       if (code === "KeyP" || code === "Escape") {
         if (!e.repeat && typeof this.onPauseToggle === "function") {
           this.onPauseToggle();
+        }
+      }
+      if (!e.repeat && ["Digit1", "Digit2", "Digit3", "Digit4"].includes(code)) {
+        const idx = Number(code.replace("Digit", "")) - 1;
+        if (typeof this.onWeaponSelect === "function") {
+          this.onWeaponSelect(idx);
         }
       }
       this.keys.add(code);

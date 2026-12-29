@@ -1,17 +1,21 @@
 import { CONFIG } from "../config.js";
 
 /**
- * Glowing laser projectile fired by the player's warship (Phase 5).
+ * Glowing laser projectile fired by the player's warship (Phases 5, 8, 11).
  */
 export class Bullet {
-  constructor(x, y, angle) {
+  constructor(x, y, angle, style = null) {
     this.x = x;
     this.y = y;
     this.angle = angle;
-    this.vx = Math.cos(angle) * CONFIG.BULLET.SPEED;
-    this.vy = Math.sin(angle) * CONFIG.BULLET.SPEED;
-    this.radius = CONFIG.BULLET.RADIUS + 1;
-    this.length = 22;
+    const speed = style?.speed ?? CONFIG.BULLET.SPEED;
+    this.vx = Math.cos(angle) * speed;
+    this.vy = Math.sin(angle) * speed;
+    this.radius = style?.radius ?? CONFIG.BULLET.RADIUS + 1;
+    this.length = style?.length ?? 22;
+    this.width = style?.width ?? 5.5;
+    this.color = style?.color ?? "#38f3ff";
+    this.glow = style?.glow ?? "#38f3ff";
     this.life = CONFIG.BULLET.LIFETIME;
     this.age = 0;
     this.trail = [];
@@ -26,7 +30,6 @@ export class Bullet {
     this.life -= dt;
     this.age += dt;
 
-    // Remove laser cleanly once it leaves the arena
     if (
       this.x < -this.length ||
       this.x > bounds.width + this.length ||
@@ -50,8 +53,9 @@ export class Bullet {
         const prev = this.trail[i - 1];
         const curr = this.trail[i];
         const t = i / this.trail.length;
-        ctx.strokeStyle = `rgba(56, 243, 255, ${t * 0.45})`;
-        ctx.lineWidth = t * 4.5;
+        ctx.globalAlpha = t * 0.45;
+        ctx.strokeStyle = this.color;
+        ctx.lineWidth = t * (this.width * 0.85);
         ctx.beginPath();
         ctx.moveTo(prev.x, prev.y);
         ctx.lineTo(curr.x, curr.y);
@@ -66,14 +70,14 @@ export class Bullet {
 
     // Outer neon laser aura
     const grad = ctx.createLinearGradient(-this.length, 0, 4, 0);
-    grad.addColorStop(0, "rgba(56, 243, 255, 0)");
-    grad.addColorStop(0.55, "rgba(56, 243, 255, 0.85)");
+    grad.addColorStop(0, "rgba(0, 0, 0, 0)");
+    grad.addColorStop(0.55, this.color);
     grad.addColorStop(1, "#ffffff");
 
     ctx.strokeStyle = grad;
-    ctx.lineWidth = 5.5;
+    ctx.lineWidth = this.width;
     ctx.lineCap = "round";
-    ctx.shadowColor = "#38f3ff";
+    ctx.shadowColor = this.glow;
     ctx.shadowBlur = 14;
     ctx.beginPath();
     ctx.moveTo(-this.length, 0);
@@ -82,8 +86,8 @@ export class Bullet {
 
     // Hot white inner beam
     ctx.shadowBlur = 0;
-    ctx.strokeStyle = "#f2ffff";
-    ctx.lineWidth = 2;
+    ctx.strokeStyle = "#ffffff";
+    ctx.lineWidth = Math.max(1.8, this.width * 0.36);
     ctx.beginPath();
     ctx.moveTo(-this.length * 0.55, 0);
     ctx.lineTo(3, 0);

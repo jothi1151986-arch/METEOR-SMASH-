@@ -124,7 +124,7 @@ export class Game {
 
   _applyPowerUp(pu) {
     const spec = pu.spec;
-    this.audio.waveClear();
+    this.audio.powerup(pu.type);
     if (pu.type === "repair") {
       this.health = Math.min(this.maxHealth, this.health + 30);
       this.hud.update(this._stats());
@@ -248,7 +248,16 @@ export class Game {
 
     this.shakeEnabled = true;
     document.getElementById("toggle-sound")?.addEventListener("change", (e) => {
-      this.audio.enabled = Boolean(e.target.checked);
+      this.audio.setEnabled(e.target.checked);
+    });
+    document.getElementById("toggle-music")?.addEventListener("change", (e) => {
+      this.audio.setMusicEnabled(e.target.checked);
+    });
+    document.getElementById("sfx-volume")?.addEventListener("input", (e) => {
+      this.audio.setSfxVolume(Number(e.target.value) / 100);
+    });
+    document.getElementById("music-volume")?.addEventListener("input", (e) => {
+      this.audio.setMusicVolume(Number(e.target.value) / 100);
     });
     document.getElementById("toggle-shake")?.addEventListener("change", (e) => {
       this.shakeEnabled = Boolean(e.target.checked);
@@ -399,7 +408,7 @@ export class Game {
       this._spawnExplosion(noseX, noseY, shotStyle.color, 4, 95);
       this.player.markFired();
       this.player.fireCooldown = overdrive ? weapon.cooldown * 0.55 : weapon.cooldown;
-      this.audio.shoot();
+      this.audio.shoot(weapon.id);
     }
 
     for (const bullet of this.bullets) bullet.update(dt, this.bounds);
@@ -511,7 +520,7 @@ export class Game {
             this.meteors.push(boss);
             this.floatingTexts.push(new FloatingText(this.bounds.width / 2, 130, "SPECIAL CHALLENGE: TITAN!", "#ff3b7f"));
           }
-          this.audio.explosion(m.size);
+          this.audio.explosion(m.isBoss ? "boss" : m.size);
           this._spawnExplosion(
             m.x,
             m.y,

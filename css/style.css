@@ -311,6 +311,12 @@ body {
   cursor: pointer;
 }
 
+.setting-row input[type="range"] {
+  width: 120px;
+  accent-color: var(--accent-cyan);
+  cursor: pointer;
+}
+
 .level-select {
   display: flex;
   gap: 8px;

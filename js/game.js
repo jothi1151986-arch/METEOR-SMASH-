@@ -32,7 +32,8 @@ export class Game {
     this.state = "menu"; // "menu" | "playing" | "paused" | "gameover"
     this.score = 0;
     this.wave = 1;
-    this.lives = CONFIG.PLAYER.STARTING_LIVES;
+    this.maxHealth = CONFIG.PLAYER.MAX_HEALTH;
+    this.health = this.maxHealth;
     this.highScore = this._loadHighScore();
 
     this.player = new Player(this.bounds.width / 2, this.bounds.height / 2);
@@ -98,7 +99,8 @@ export class Game {
     return {
       score: this.score,
       wave: this.wave,
-      lives: this.lives,
+      health: this.health,
+      maxHealth: this.maxHealth,
       highScore: this.highScore,
     };
   }
@@ -115,7 +117,8 @@ export class Game {
     this.audio.unlock();
     this.score = 0;
     this.wave = 1;
-    this.lives = CONFIG.PLAYER.STARTING_LIVES;
+    this.maxHealth = CONFIG.PLAYER.MAX_HEALTH;
+    this.health = this.maxHealth;
     this.bullets = [];
     this.particles = [];
     this.explosions = [];
@@ -263,15 +266,17 @@ export class Game {
     if (!this.player.isInvulnerable()) {
       for (const m of this.meteors) {
         if (circlesCollide(this.player, m)) {
-          this.lives -= 1;
+          const damage = CONFIG.METEOR_DAMAGE[m.size] ?? 20;
+          this.health = Math.max(0, this.health - damage);
           this.audio.playerHit();
-          this._spawnExplosion(this.player.x, this.player.y, "#38f3ff", 24, 210);
+          this._spawnExplosion(this.player.x, this.player.y, "#ff3b7f", 22, 200, 32);
+          this.floatingTexts.push(new FloatingText(this.player.x, this.player.y - 24, `-${damage} HP`, "#ff3b7f"));
           this.hud.update(this._stats());
 
-          if (this.lives <= 0) {
+          if (this.health <= 0) {
             this.setState("gameover");
           } else {
-            this.player.reset(this.bounds.width / 2, this.bounds.height / 2);
+            this.player.invulnerableTimer = CONFIG.PLAYER.INVULNERABLE_TIME;
           }
           break;
         }

@@ -20,9 +20,11 @@
         <span class="hud-label">WAVE</span>
         <span id="hud-wave" class="hud-value">1</span>
       </div>
-      <div class="hud-group">
-        <span class="hud-label">LIVES</span>
-        <span id="hud-lives" class="hud-value">3</span>
+      <div class="hud-group hud-health-group">
+        <span class="hud-label">HEALTH <span id="hud-health-text">100%</span></span>
+        <div class="health-bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="100">
+          <div id="hud-health-fill" class="health-fill"></div>
+        </div>
       </div>
       <div class="hud-group">
         <span class="hud-label">BEST</span>

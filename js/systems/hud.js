@@ -7,7 +7,8 @@ export class HudSystem {
     this.fireBtn = document.getElementById("fire-btn");
     this.scoreEl = document.getElementById("hud-score");
     this.waveEl = document.getElementById("hud-wave");
-    this.livesEl = document.getElementById("hud-lives");
+    this.healthFillEl = document.getElementById("hud-health-fill");
+    this.healthTextEl = document.getElementById("hud-health-text");
     this.bestEl = document.getElementById("hud-best");
 
     this.menuScreen = document.getElementById("menu-screen");
@@ -20,7 +21,7 @@ export class HudSystem {
     this._lastScore = 0;
   }
 
-  update({ score, wave, lives, highScore }) {
+  update({ score, wave, health, maxHealth, highScore }) {
     if (score > this._lastScore && this.scoreEl) {
       this.scoreEl.classList.remove("score-pop");
       void this.scoreEl.offsetWidth;
@@ -31,8 +32,15 @@ export class HudSystem {
 
     this.scoreEl.textContent = String(score);
     this.waveEl.textContent = String(wave);
-    this.livesEl.textContent = String(Math.max(0, lives));
     this.bestEl.textContent = String(highScore);
+
+    const pct = Math.max(0, Math.min(100, Math.round((health / (maxHealth || 100)) * 100)));
+    if (this.healthTextEl) this.healthTextEl.textContent = `${pct}%`;
+    if (this.healthFillEl) {
+      this.healthFillEl.style.width = `${pct}%`;
+      this.healthFillEl.classList.toggle("medium", pct <= 60 && pct > 30);
+      this.healthFillEl.classList.toggle("low", pct <= 30);
+    }
   }
 
   setState(state, stats = null) {

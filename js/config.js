@@ -15,8 +15,15 @@ export const CONFIG = {
     FRICTION: 0.992,     // velocity damping per 60Hz frame
     MAX_SPEED: 420,
     FIRE_COOLDOWN: 0.18, // seconds
-    INVULNERABLE_TIME: 2.0,
+    INVULNERABLE_TIME: 1.4,
     STARTING_LIVES: 3,
+    MAX_HEALTH: 100,
+  },
+
+  METEOR_DAMAGE: {
+    large: 35,
+    medium: 22,
+    small: 12,
   },
 
   BULLET: {

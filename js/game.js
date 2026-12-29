@@ -56,6 +56,7 @@ export class Game {
     this.floatingTexts = [];
     this.powerups = [];
     this.activePowerUps = { shield: 0, overdrive: 0, triple: 0 };
+    this._lastPowerUpRender = "";
     this.patternSpawnTimer = 5;
     this.shakeTime = 0;
     this.shakeIntensity = 0;
@@ -139,19 +140,29 @@ export class Game {
   }
 
   _updatePowerUpTimers(dt) {
-    let changed = false;
+    let anyActive = false;
     for (const key of Object.keys(this.activePowerUps)) {
       if (this.activePowerUps[key] > 0) {
         this.activePowerUps[key] = Math.max(0, this.activePowerUps[key] - dt);
-        changed = true;
+        anyActive = true;
       }
     }
-    if (changed) this._renderPowerUpHud();
+    if (anyActive || this._lastPowerUpRender !== "") {
+      this._renderPowerUpHud();
+    }
   }
 
   _renderPowerUpHud() {
     const container = document.getElementById("powerup-hud");
     if (!container) return;
+    const parts = [];
+    for (const [key, timeLeft] of Object.entries(this.activePowerUps)) {
+      if (timeLeft > 0) parts.push(`${key}:${timeLeft.toFixed(1)}`);
+    }
+    const renderKey = parts.join("|");
+    if (renderKey === this._lastPowerUpRender) return;
+    this._lastPowerUpRender = renderKey;
+
     container.innerHTML = "";
     for (const [key, timeLeft] of Object.entries(this.activePowerUps)) {
       if (timeLeft <= 0) continue;
@@ -336,6 +347,7 @@ export class Game {
     this.floatingTexts = [];
     this.powerups = [];
     this.activePowerUps = { shield: 0, overdrive: 0, triple: 0 };
+    this._lastPowerUpRender = "";
     this.patternSpawnTimer = 5;
     this.shakeTime = 0;
     this.shakeIntensity = 0;
@@ -453,15 +465,15 @@ export class Game {
   }
 
   _spawnExplosion(x, y, color, count = 14, speed = 150, ringRadius = 0) {
-    if (ringRadius > 0) {
+    if (ringRadius > 0 && this.explosions.length < 20) {
       this.explosions.push(new Explosion(x, y, ringRadius, color));
       this.shakeTime = Math.max(this.shakeTime, 0.14);
       this.shakeIntensity = Math.max(this.shakeIntensity, ringRadius >= 35 ? 6 : 3);
-      for (let i = 0; i < 6; i++) {
+      for (let i = 0; i < 6 && this.particles.length < 220; i++) {
         this.particles.push(new Particle(x, y, "#ffffff", speed * 1.15, 0.28));
       }
     }
-    for (let i = 0; i < count; i++) {
+    for (let i = 0; i < count && this.particles.length < 220; i++) {
       this.particles.push(new Particle(x, y, color, speed));
     }
   }

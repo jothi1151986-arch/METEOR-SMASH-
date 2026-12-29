@@ -30,9 +30,14 @@ export class HudSystem {
     this.victoryBestEl = document.getElementById("victory-best");
     this.victoryKillsEl = document.getElementById("victory-kills");
     this._lastScore = 0;
+    this._lastStatsKey = "";
   }
 
   update({ score, wave, health, maxHealth, highScore }) {
+    const key = `${score}|${wave}|${health}|${maxHealth}|${highScore}`;
+    if (key === this._lastStatsKey) return;
+    this._lastStatsKey = key;
+
     if (score > this._lastScore && this.scoreEl) {
       this.scoreEl.classList.remove("score-pop");
       void this.scoreEl.offsetWidth;

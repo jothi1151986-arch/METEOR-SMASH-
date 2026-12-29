@@ -13,6 +13,7 @@ import { spawnWave } from "./systems/spawner.js";
 import { HudSystem } from "./systems/hud.js";
 import { BackgroundSystem } from "./systems/background.js";
 import { WEAPONS, isWeaponUnlocked } from "./systems/weapons.js";
+import { LEVELS, getLevel } from "./systems/levels.js";
 
 /**
  * Core Game controller for METEOR SMASH.
@@ -34,11 +35,15 @@ export class Game {
     this.state = "menu"; // "menu" | "playing" | "paused" | "gameover"
     this.score = 0;
     this.wave = 1;
+    this.meteorsDestroyedInLevel = 0;
     this.maxHealth = CONFIG.PLAYER.MAX_HEALTH;
     this.health = this.maxHealth;
     this.highScore = this._loadHighScore();
     this.weaponIndex = 0;
     this.unlockedWeaponIds = new Set(["pulse"]);
+    this.levelId = 1;
+    this.maxUnlockedLevel = this._loadUnlockedLevel();
+    this.meteorsDestroyedInLevel = 0;
 
     this.player = new Player(this.bounds.width / 2, this.bounds.height / 2);
     this.meteors = [];
@@ -62,6 +67,7 @@ export class Game {
 
     this._bindUI();
     this._renderWeaponBar();
+    this._renderLevelSelect();
     this.hud.update(this._stats());
     this.hud.setState("menu");
   }
@@ -154,6 +160,68 @@ export class Game {
     }
   }
 
+  _loadUnlockedLevel() {
+    try {
+      return Math.max(1, Math.min(LEVELS.length, Number(localStorage.getItem("meteor_smash_unlocked_level")) || 1));
+    } catch {
+      return 1;
+    }
+  }
+
+  _saveUnlockedLevel() {
+    try {
+      localStorage.setItem("meteor_smash_unlocked_level", String(this.maxUnlockedLevel));
+    } catch {
+      // Ignore storage errors
+    }
+  }
+
+  get currentLevel() {
+    return getLevel(this.levelId);
+  }
+
+  selectLevel(id) {
+    if (id < 1 || id > this.maxUnlockedLevel) return;
+    this.levelId = id;
+    this._renderLevelSelect();
+  }
+
+  _renderLevelSelect() {
+    const container = document.getElementById("level-select");
+    if (!container) return;
+    container.innerHTML = "";
+    for (const lvl of LEVELS) {
+      const unlocked = lvl.id <= this.maxUnlockedLevel;
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = `level-btn${lvl.id === this.levelId ? " active" : ""}${unlocked ? "" : " locked"}`;
+      btn.style.setProperty("--lvl-color", lvl.accent);
+      btn.disabled = !unlocked;
+      btn.textContent = unlocked ? `L${lvl.id}: ${lvl.name}` : `L${lvl.id}: LOCKED`;
+      btn.addEventListener("click", () => this.selectLevel(lvl.id));
+      container.appendChild(btn);
+    }
+  }
+
+  _checkLevelObjective() {
+    const lvl = this.currentLevel;
+    if (this.meteorsDestroyedInLevel >= lvl.objectiveCount && this.levelId < LEVELS.length) {
+      const nextId = this.levelId + 1;
+      if (nextId > this.maxUnlockedLevel) {
+        this.maxUnlockedLevel = nextId;
+        this._saveUnlockedLevel();
+      }
+      this.levelId = nextId;
+      this.meteorsDestroyedInLevel = 0;
+      const nextLvl = this.currentLevel;
+      this.audio.waveClear();
+      this.floatingTexts.push(
+        new FloatingText(this.bounds.width / 2, 150, `LEVEL ${nextLvl.id}: ${nextLvl.name}`, nextLvl.accent)
+      );
+      this._renderLevelSelect();
+    }
+  }
+
   _bindUI() {
     document.getElementById("start-btn")?.addEventListener("click", () => this.start());
     document.getElementById("resume-btn")?.addEventListener("click", () => this.setState("playing"));
@@ -213,6 +281,7 @@ export class Game {
     this.audio.unlock();
     this.score = 0;
     this.wave = 1;
+    this.meteorsDestroyedInLevel = 0;
     this.maxHealth = CONFIG.PLAYER.MAX_HEALTH;
     this.health = this.maxHealth;
     this.bullets = [];
@@ -224,9 +293,10 @@ export class Game {
     this.shakeTime = 0;
     this.shakeIntensity = 0;
     this.player.reset(this.bounds.width / 2, this.bounds.height / 2);
-    this.meteors = spawnWave(this.wave, this.bounds, this.player);
+    this.meteors = spawnWave(this.wave, this.bounds, this.player, this.currentLevel);
     this._checkWeaponUnlocks();
     this._renderWeaponBar();
+    this._renderLevelSelect();
     this.hud.update(this._stats());
     this.setState("playing");
   }
@@ -320,7 +390,7 @@ export class Game {
     if (this.meteors.length === 0) {
       this.wave += 1;
       this.audio.waveClear();
-      this.meteors = spawnWave(this.wave, this.bounds, this.player);
+      this.meteors = spawnWave(this.wave, this.bounds, this.player, this.currentLevel);
       this.hud.update(this._stats());
     }
   }
@@ -359,6 +429,8 @@ export class Game {
             this._saveHighScore();
           }
           this._checkWeaponUnlocks();
+          this.meteorsDestroyedInLevel += 1;
+          this._checkLevelObjective();
           this.floatingTexts.push(new FloatingText(m.x, m.y, `+${m.score}`, m.style?.particleColor || "#ffb830"));
 
           // 22% chance to drop a collectible power-up

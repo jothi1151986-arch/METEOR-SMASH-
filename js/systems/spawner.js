@@ -1,5 +1,6 @@
 import { CONFIG } from "../config.js";
 import { Meteor, METEOR_TYPE_KEYS } from "../entities/meteor.js";
+import { getDifficultyProfile, pickSpawnPattern } from "./difficulty.js";
 
 /**
  * Spawns a single meteor entering from a random screen edge
@@ -44,6 +45,43 @@ export function spawnEdgeMeteor(wave, bounds, forcedSize = null, levelConfig = n
     vx: Math.cos(angle) * speed,
     vy: Math.sin(angle) * speed,
   });
+}
+
+/**
+ * Spawns a challenging meteor pattern (standard, pincer, or cluster)
+ * scaled by the current level and wave difficulty profile.
+ */
+export function spawnPattern(wave, bounds, levelConfig = null) {
+  const profile = getDifficultyProfile(levelConfig?.id || 1, wave);
+  const pattern = pickSpawnPattern(profile);
+  const meteors = [];
+
+  if (pattern === "pincer") {
+    const left = spawnEdgeMeteor(wave, bounds, "medium", levelConfig);
+    left.x = -left.radius - 6;
+    left.vx = Math.abs(left.vx) * 1.1;
+
+    const right = spawnEdgeMeteor(wave, bounds, "medium", levelConfig);
+    right.x = bounds.width + right.radius + 6;
+    right.y = left.y;
+    right.vx = -Math.abs(right.vx) * 1.1;
+    meteors.push(left, right);
+  } else if (pattern === "cluster") {
+    const anchor = spawnEdgeMeteor(wave, bounds, "medium", levelConfig);
+    meteors.push(anchor);
+    for (let i = 0; i < 2; i++) {
+      const m = spawnEdgeMeteor(wave, bounds, "small", levelConfig);
+      m.x = anchor.x + (i === 0 ? -28 : 28);
+      m.y = anchor.y + (i === 0 ? -20 : 20);
+      m.vx = anchor.vx * (0.95 + Math.random() * 0.2);
+      m.vy = anchor.vy * (0.95 + Math.random() * 0.2);
+      meteors.push(m);
+    }
+  } else {
+    meteors.push(spawnEdgeMeteor(wave, bounds, null, levelConfig));
+  }
+
+  return meteors;
 }
 
 /**

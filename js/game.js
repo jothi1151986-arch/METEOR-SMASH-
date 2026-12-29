@@ -9,7 +9,8 @@ import { Explosion } from "./entities/explosion.js";
 import { FloatingText } from "./entities/floatingText.js";
 import { PowerUp, POWERUP_TYPES } from "./entities/powerup.js";
 import { circlesCollide } from "./systems/collision.js";
-import { spawnWave } from "./systems/spawner.js";
+import { spawnWave, spawnPattern } from "./systems/spawner.js";
+import { getDifficultyProfile } from "./systems/difficulty.js";
 import { HudSystem } from "./systems/hud.js";
 import { BackgroundSystem } from "./systems/background.js";
 import { WEAPONS, isWeaponUnlocked } from "./systems/weapons.js";
@@ -53,6 +54,7 @@ export class Game {
     this.floatingTexts = [];
     this.powerups = [];
     this.activePowerUps = { shield: 0, overdrive: 0, triple: 0 };
+    this.patternSpawnTimer = 5;
     this.shakeTime = 0;
     this.shakeIntensity = 0;
 
@@ -290,6 +292,7 @@ export class Game {
     this.floatingTexts = [];
     this.powerups = [];
     this.activePowerUps = { shield: 0, overdrive: 0, triple: 0 };
+    this.patternSpawnTimer = 5;
     this.shakeTime = 0;
     this.shakeIntensity = 0;
     this.player.reset(this.bounds.width / 2, this.bounds.height / 2);
@@ -382,6 +385,16 @@ export class Game {
     this.powerups = this.powerups.filter((pu) => !pu.expired);
 
     this._updatePowerUpTimers(dt);
+
+    // Balanced mid-wave pattern spawns scaled by level difficulty
+    const diff = getDifficultyProfile(this.levelId, this.wave);
+    this.patternSpawnTimer -= dt;
+    if (this.patternSpawnTimer <= 0) {
+      if (this.meteors.length < diff.maxActiveMeteors) {
+        this.meteors.push(...spawnPattern(this.wave, this.bounds, this.currentLevel));
+      }
+      this.patternSpawnTimer = diff.spawnInterval;
+    }
 
     if (this.shakeTime > 0) this.shakeTime = Math.max(0, this.shakeTime - dt);
 

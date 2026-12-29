@@ -5,6 +5,7 @@ import { Player } from "./entities/player.js";
 import { Meteor } from "./entities/meteor.js";
 import { Bullet } from "./entities/bullet.js";
 import { Particle } from "./entities/particle.js";
+import { Explosion } from "./entities/explosion.js";
 import { circlesCollide } from "./systems/collision.js";
 import { spawnWave } from "./systems/spawner.js";
 import { HudSystem } from "./systems/hud.js";
@@ -37,6 +38,9 @@ export class Game {
     this.meteors = [];
     this.bullets = [];
     this.particles = [];
+    this.explosions = [];
+    this.shakeTime = 0;
+    this.shakeIntensity = 0;
 
     this._lastTime = 0;
     this._rafId = null;
@@ -112,6 +116,9 @@ export class Game {
     this.lives = CONFIG.PLAYER.STARTING_LIVES;
     this.bullets = [];
     this.particles = [];
+    this.explosions = [];
+    this.shakeTime = 0;
+    this.shakeIntensity = 0;
     this.player.reset(this.bounds.width / 2, this.bounds.height / 2);
     this.meteors = spawnWave(this.wave, this.bounds, this.player);
     this.hud.update(this._stats());
@@ -157,6 +164,11 @@ export class Game {
     for (const p of this.particles) p.update(dt);
     this.particles = this.particles.filter((p) => !p.dead);
 
+    for (const e of this.explosions) e.update(dt);
+    this.explosions = this.explosions.filter((e) => !e.dead);
+
+    if (this.shakeTime > 0) this.shakeTime = Math.max(0, this.shakeTime - dt);
+
     this._handleCollisions();
 
     if (this.meteors.length === 0) {
@@ -167,7 +179,15 @@ export class Game {
     }
   }
 
-  _spawnExplosion(x, y, color, count = 14, speed = 150) {
+  _spawnExplosion(x, y, color, count = 14, speed = 150, ringRadius = 0) {
+    if (ringRadius > 0) {
+      this.explosions.push(new Explosion(x, y, ringRadius, color));
+      this.shakeTime = Math.max(this.shakeTime, 0.14);
+      this.shakeIntensity = Math.max(this.shakeIntensity, ringRadius >= 35 ? 6 : 3);
+      for (let i = 0; i < 6; i++) {
+        this.particles.push(new Particle(x, y, "#ffffff", speed * 1.15, 0.28));
+      }
+    }
     for (let i = 0; i < count; i++) {
       this.particles.push(new Particle(x, y, color, speed));
     }
@@ -193,7 +213,14 @@ export class Game {
             this._saveHighScore();
           }
           this.audio.explosion(m.size);
-          this._spawnExplosion(m.x, m.y, m.style?.particleColor || "#ffb830", 12, 160);
+          this._spawnExplosion(
+            m.x,
+            m.y,
+            m.style?.particleColor || "#ffb830",
+            m.size === "large" ? 18 : m.size === "medium" ? 14 : 10,
+            m.size === "large" ? 190 : 155,
+            m.radius
+          );
 
           if (m.nextSize) {
             for (let k = 0; k < m.splitCount; k++) {
@@ -233,14 +260,23 @@ export class Game {
 
   render() {
     const ctx = this.ctx;
+    ctx.save();
+    if (this.shakeTime > 0) {
+      const dx = (Math.random() - 0.5) * 2 * this.shakeIntensity;
+      const dy = (Math.random() - 0.5) * 2 * this.shakeIntensity;
+      ctx.translate(dx, dy);
+    }
+
     this.background.render(ctx);
 
     for (const m of this.meteors) m.draw(ctx);
     for (const b of this.bullets) b.draw(ctx);
+    for (const e of this.explosions) e.draw(ctx);
     for (const p of this.particles) p.draw(ctx);
 
     if (this.state !== "menu" && this.state !== "gameover") {
       this.player.draw(ctx);
     }
+    ctx.restore();
   }
 }

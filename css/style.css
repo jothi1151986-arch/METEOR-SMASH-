@@ -1,0 +1,225 @@
+:root {
+  --bg-deep: #050814;
+  --bg-panel: rgba(10, 16, 36, 0.82);
+  --accent-cyan: #38f3ff;
+  --accent-amber: #ffb830;
+  --accent-pink: #ff3b7f;
+  --text-main: #f4f7ff;
+  --text-muted: #8ea0c8;
+  --border-glow: rgba(56, 243, 255, 0.35);
+  --font-display: "Orbitron", "Segoe UI", system-ui, sans-serif;
+  --font-mono: "Consolas", "Courier New", monospace;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+html,
+body {
+  width: 100%;
+  height: 100%;
+  background: radial-gradient(circle at 50% 25%, #111c3d 0%, var(--bg-deep) 65%);
+  color: var(--text-main);
+  font-family: var(--font-display);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  user-select: none;
+}
+
+#game-wrapper {
+  position: relative;
+  width: min(960px, 100vw - 24px);
+  aspect-ratio: 960 / 640;
+  border: 2px solid var(--border-glow);
+  border-radius: 14px;
+  box-shadow:
+    0 0 32px rgba(56, 243, 255, 0.16),
+    inset 0 0 40px rgba(0, 0, 0, 0.65);
+  overflow: hidden;
+  background: #02040a;
+}
+
+#game-canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+/* HUD */
+.hud {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  display: flex;
+  justify-content: space-between;
+  padding: 14px 22px;
+  pointer-events: none;
+  background: linear-gradient(to bottom, rgba(5, 8, 20, 0.72), transparent);
+}
+
+.hud-group {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.hud-label {
+  font-family: var(--font-mono);
+  font-size: 0.7rem;
+  letter-spacing: 0.14em;
+  color: var(--text-muted);
+}
+
+.hud-value {
+  font-size: 1.25rem;
+  font-weight: 700;
+  color: var(--accent-cyan);
+  text-shadow: 0 0 10px rgba(56, 243, 255, 0.45);
+}
+
+/* Overlays */
+.overlay {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 22px;
+  background: var(--bg-panel);
+  backdrop-filter: blur(5px);
+  text-align: center;
+  padding: 24px;
+}
+
+.hidden {
+  display: none !important;
+}
+
+.title {
+  font-size: clamp(2.6rem, 6vw, 4.4rem);
+  font-weight: 900;
+  letter-spacing: 0.12em;
+  line-height: 0.95;
+  color: var(--text-main);
+  text-shadow: 0 0 24px rgba(56, 243, 255, 0.55);
+}
+
+.title span {
+  color: var(--accent-amber);
+  text-shadow: 0 0 24px rgba(255, 184, 48, 0.55);
+}
+
+.subtitle {
+  font-family: var(--font-mono);
+  font-size: 0.82rem;
+  letter-spacing: 0.22em;
+  color: var(--text-muted);
+}
+
+.overlay-title {
+  font-size: clamp(2rem, 4.5vw, 3.2rem);
+  letter-spacing: 0.16em;
+  color: var(--accent-cyan);
+}
+
+.overlay-title.danger {
+  color: var(--accent-pink);
+  text-shadow: 0 0 22px rgba(255, 59, 127, 0.5);
+}
+
+.btn-row {
+  display: flex;
+  gap: 14px;
+  flex-wrap: wrap;
+  justify-content: center;
+}
+
+.btn {
+  font-family: var(--font-display);
+  font-size: 1rem;
+  font-weight: 700;
+  letter-spacing: 0.16em;
+  padding: 13px 34px;
+  border-radius: 999px;
+  cursor: pointer;
+  transition: transform 0.12s ease, box-shadow 0.15s ease, background 0.15s ease;
+}
+
+.btn-primary {
+  background: var(--accent-cyan);
+  color: #030712;
+  border: none;
+  box-shadow: 0 0 20px rgba(56, 243, 255, 0.45);
+}
+
+.btn-primary:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 0 28px rgba(56, 243, 255, 0.75);
+}
+
+.btn-secondary {
+  background: transparent;
+  color: var(--text-main);
+  border: 2px solid var(--border-glow);
+}
+
+.btn-secondary:hover {
+  border-color: var(--accent-cyan);
+  transform: translateY(-2px);
+}
+
+.stats {
+  display: flex;
+  gap: 32px;
+  flex-wrap: wrap;
+  justify-content: center;
+}
+
+.stats > div {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.stat-label {
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  letter-spacing: 0.14em;
+  color: var(--text-muted);
+}
+
+.stat-value {
+  font-size: 1.8rem;
+  font-weight: 700;
+  color: var(--accent-amber);
+}
+
+.controls-hint {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 12px 20px;
+  font-family: var(--font-mono);
+  font-size: 0.78rem;
+  color: var(--text-muted);
+  margin-top: 6px;
+}
+
+kbd {
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  border-radius: 4px;
+  padding: 2px 6px;
+  color: var(--text-main);
+  font-family: var(--font-mono);
+  font-size: 0.74rem;
+}

@@ -1,0 +1,244 @@
+import { CONFIG } from "./config.js";
+import { AudioSystem } from "./audio.js";
+import { InputHandler } from "./input.js";
+import { Player } from "./entities/player.js";
+import { Meteor } from "./entities/meteor.js";
+import { Bullet } from "./entities/bullet.js";
+import { Particle } from "./entities/particle.js";
+import { circlesCollide } from "./systems/collision.js";
+import { spawnWave } from "./systems/spawner.js";
+import { HudSystem } from "./systems/hud.js";
+import { BackgroundSystem } from "./systems/background.js";
+
+/**
+ * Core Game controller for METEOR SMASH.
+ * Manages state transitions, the requestAnimationFrame loop, entities, and rendering.
+ */
+export class Game {
+  constructor(canvas) {
+    this.canvas = canvas;
+    this.ctx = canvas.getContext("2d");
+    this.bounds = { width: CONFIG.CANVAS.WIDTH, height: CONFIG.CANVAS.HEIGHT };
+    this.canvas.width = this.bounds.width;
+    this.canvas.height = this.bounds.height;
+
+    this.audio = new AudioSystem();
+    this.input = new InputHandler();
+    this.hud = new HudSystem();
+    this.background = new BackgroundSystem(this.bounds);
+
+    this.state = "menu"; // "menu" | "playing" | "paused" | "gameover"
+    this.score = 0;
+    this.wave = 1;
+    this.lives = CONFIG.PLAYER.STARTING_LIVES;
+    this.highScore = this._loadHighScore();
+
+    this.player = new Player(this.bounds.width / 2, this.bounds.height / 2);
+    this.meteors = [];
+    this.bullets = [];
+    this.particles = [];
+
+    this._lastTime = 0;
+    this._rafId = null;
+
+    this.input.onPauseToggle = () => {
+      if (this.state === "playing") this.setState("paused");
+      else if (this.state === "paused") this.setState("playing");
+    };
+
+    this._bindUI();
+    this.hud.update(this._stats());
+    this.hud.setState("menu");
+  }
+
+  _bindUI() {
+    document.getElementById("start-btn")?.addEventListener("click", () => this.start());
+    document.getElementById("resume-btn")?.addEventListener("click", () => this.setState("playing"));
+    document.getElementById("pause-restart-btn")?.addEventListener("click", () => this.start());
+    document.getElementById("restart-btn")?.addEventListener("click", () => this.start());
+  }
+
+  _createStars() {
+    const stars = [];
+    for (let i = 0; i < CONFIG.STARS.COUNT; i++) {
+      stars.push({
+        x: Math.random() * this.bounds.width,
+        y: Math.random() * this.bounds.height,
+        size: 0.6 + Math.random() * 1.6,
+        alpha: 0.25 + Math.random() * 0.65,
+      });
+    }
+    return stars;
+  }
+
+  _loadHighScore() {
+    try {
+      return Number(localStorage.getItem(CONFIG.STORAGE_KEYS.HIGH_SCORE)) || 0;
+    } catch {
+      return 0;
+    }
+  }
+
+  _saveHighScore() {
+    try {
+      localStorage.setItem(CONFIG.STORAGE_KEYS.HIGH_SCORE, String(this.highScore));
+    } catch {
+      // Ignore storage errors in restricted contexts
+    }
+  }
+
+  _stats() {
+    return {
+      score: this.score,
+      wave: this.wave,
+      lives: this.lives,
+      highScore: this.highScore,
+    };
+  }
+
+  setState(nextState) {
+    this.state = nextState;
+    this.hud.setState(nextState, this._stats());
+    if (nextState === "playing") {
+      this._lastTime = performance.now();
+    }
+  }
+
+  start() {
+    this.audio.unlock();
+    this.score = 0;
+    this.wave = 1;
+    this.lives = CONFIG.PLAYER.STARTING_LIVES;
+    this.bullets = [];
+    this.particles = [];
+    this.player.reset(this.bounds.width / 2, this.bounds.height / 2);
+    this.meteors = spawnWave(this.wave, this.bounds, this.player);
+    this.hud.update(this._stats());
+    this.setState("playing");
+  }
+
+  run() {
+    if (this._rafId !== null) return;
+    this._lastTime = performance.now();
+    const loop = (now) => {
+      const dt = Math.min(0.05, Math.max(0, (now - this._lastTime) / 1000));
+      this._lastTime = now;
+
+      if (this.state !== "paused") {
+        this.background.update(dt);
+      }
+      if (this.state === "playing") {
+        this.update(dt);
+      }
+      this.render();
+      this._rafId = requestAnimationFrame(loop);
+    };
+    this._rafId = requestAnimationFrame(loop);
+  }
+
+  update(dt) {
+    this.player.update(dt, this.input, this.bounds);
+
+    if (this.input.fire && this.player.canFire() && this.bullets.length < CONFIG.BULLET.MAX_ACTIVE) {
+      const noseX = this.player.x + Math.cos(this.player.angle) * 18;
+      const noseY = this.player.y + Math.sin(this.player.angle) * 18;
+      this.bullets.push(new Bullet(noseX, noseY, this.player.angle));
+      this.player.markFired();
+      this.audio.shoot();
+    }
+
+    for (const bullet of this.bullets) bullet.update(dt, this.bounds);
+    this.bullets = this.bullets.filter((b) => !b.expired);
+
+    for (const meteor of this.meteors) meteor.update(dt, this.bounds);
+
+    for (const p of this.particles) p.update(dt);
+    this.particles = this.particles.filter((p) => !p.dead);
+
+    this._handleCollisions();
+
+    if (this.meteors.length === 0) {
+      this.wave += 1;
+      this.audio.waveClear();
+      this.meteors = spawnWave(this.wave, this.bounds, this.player);
+      this.hud.update(this._stats());
+    }
+  }
+
+  _spawnExplosion(x, y, color, count = 14, speed = 150) {
+    for (let i = 0; i < count; i++) {
+      this.particles.push(new Particle(x, y, color, speed));
+    }
+  }
+
+  _handleCollisions() {
+    // Bullets vs Meteors
+    const newMeteors = [];
+    const hitBulletIndexes = new Set();
+    const hitMeteorIndexes = new Set();
+
+    for (let bi = 0; bi < this.bullets.length; bi++) {
+      for (let mi = 0; mi < this.meteors.length; mi++) {
+        if (hitBulletIndexes.has(bi) || hitMeteorIndexes.has(mi)) continue;
+        if (circlesCollide(this.bullets[bi], this.meteors[mi])) {
+          hitBulletIndexes.add(bi);
+          hitMeteorIndexes.add(mi);
+
+          const m = this.meteors[mi];
+          this.score += m.score;
+          if (this.score > this.highScore) {
+            this.highScore = this.score;
+            this._saveHighScore();
+          }
+          this.audio.explosion(m.size);
+          this._spawnExplosion(m.x, m.y, m.size === "small" ? "#ff6b6b" : "#ffb830", 12, 160);
+
+          if (m.nextSize) {
+            for (let k = 0; k < m.splitCount; k++) {
+              newMeteors.push(new Meteor(m.x, m.y, m.nextSize));
+            }
+          }
+        }
+      }
+    }
+
+    if (hitBulletIndexes.size > 0) {
+      this.bullets = this.bullets.filter((_, idx) => !hitBulletIndexes.has(idx));
+      this.meteors = this.meteors.filter((_, idx) => !hitMeteorIndexes.has(idx));
+      this.meteors.push(...newMeteors);
+      this.hud.update(this._stats());
+    }
+
+    // Player vs Meteors
+    if (!this.player.isInvulnerable()) {
+      for (const m of this.meteors) {
+        if (circlesCollide(this.player, m)) {
+          this.lives -= 1;
+          this.audio.playerHit();
+          this._spawnExplosion(this.player.x, this.player.y, "#38f3ff", 24, 210);
+          this.hud.update(this._stats());
+
+          if (this.lives <= 0) {
+            this.setState("gameover");
+          } else {
+            this.player.reset(this.bounds.width / 2, this.bounds.height / 2);
+          }
+          break;
+        }
+      }
+    }
+  }
+
+  render() {
+    const ctx = this.ctx;
+    this.background.render(ctx);
+
+    for (const m of this.meteors) m.draw(ctx);
+    for (const b of this.bullets) b.draw(ctx);
+    for (const p of this.particles) p.draw(ctx);
+
+    if (this.state !== "menu" && this.state !== "gameover") {
+      this.player.draw(ctx);
+    }
+  }
+}

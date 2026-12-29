@@ -18,11 +18,17 @@ export class HudSystem {
     this.instructionsScreen = document.getElementById("instructions-screen");
     this.settingsScreen = document.getElementById("settings-screen");
     this.pauseScreen = document.getElementById("pause-screen");
+    this.victoryScreen = document.getElementById("victory-screen");
     this.gameoverScreen = document.getElementById("gameover-screen");
 
     this.finalScoreEl = document.getElementById("final-score");
     this.finalBestEl = document.getElementById("final-best");
     this.finalWaveEl = document.getElementById("final-wave");
+    this.finalKillsEl = document.getElementById("final-kills");
+
+    this.victoryScoreEl = document.getElementById("victory-score");
+    this.victoryBestEl = document.getElementById("victory-best");
+    this.victoryKillsEl = document.getElementById("victory-kills");
     this._lastScore = 0;
   }
 
@@ -55,6 +61,7 @@ export class HudSystem {
     this.instructionsScreen?.classList.toggle("hidden", state !== "instructions");
     this.settingsScreen?.classList.toggle("hidden", state !== "settings");
     this.pauseScreen.classList.toggle("hidden", state !== "paused");
+    this.victoryScreen?.classList.toggle("hidden", state !== "victory");
     this.gameoverScreen.classList.toggle("hidden", state !== "gameover");
     this.hud.classList.toggle("hidden", isMenuLike);
     this.powerupHud?.classList.toggle("hidden", state !== "playing");
@@ -65,6 +72,11 @@ export class HudSystem {
       this.finalScoreEl.textContent = String(stats.score);
       this.finalBestEl.textContent = String(stats.highScore);
       this.finalWaveEl.textContent = String(stats.wave);
+      if (this.finalKillsEl) this.finalKillsEl.textContent = String(stats.destroyed || 0);
+    } else if (state === "victory" && stats) {
+      if (this.victoryScoreEl) this.victoryScoreEl.textContent = String(stats.score);
+      if (this.victoryBestEl) this.victoryBestEl.textContent = String(stats.highScore);
+      if (this.victoryKillsEl) this.victoryKillsEl.textContent = String(stats.destroyed || 0);
     }
   }
 }

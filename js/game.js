@@ -209,7 +209,12 @@ export class Game {
 
   _checkLevelObjective() {
     const lvl = this.currentLevel;
-    if (this.meteorsDestroyedInLevel >= lvl.objectiveCount && this.levelId < LEVELS.length) {
+    if (this.meteorsDestroyedInLevel >= lvl.objectiveCount) {
+      if (this.levelId >= LEVELS.length) {
+        this.audio.waveClear();
+        this.setState("victory");
+        return;
+      }
       const nextId = this.levelId + 1;
       if (nextId > this.maxUnlockedLevel) {
         this.maxUnlockedLevel = nextId;
@@ -251,7 +256,11 @@ export class Game {
 
     document.getElementById("resume-btn")?.addEventListener("click", () => this.setState("playing"));
     document.getElementById("pause-restart-btn")?.addEventListener("click", () => this.start());
+    document.getElementById("pause-home-btn")?.addEventListener("click", () => this.setState("menu"));
+    document.getElementById("victory-restart-btn")?.addEventListener("click", () => this.start());
+    document.getElementById("victory-home-btn")?.addEventListener("click", () => this.setState("menu"));
     document.getElementById("restart-btn")?.addEventListener("click", () => this.start());
+    document.getElementById("gameover-home-btn")?.addEventListener("click", () => this.setState("menu"));
     this.input.bindFireButton(document.getElementById("fire-btn"));
   }
 
@@ -291,6 +300,7 @@ export class Game {
       health: this.health,
       maxHealth: this.maxHealth,
       highScore: this.highScore,
+      destroyed: this.totalMeteorsDestroyed || 0,
     };
   }
 
@@ -576,7 +586,7 @@ export class Game {
     for (const p of this.particles) p.draw(ctx);
     for (const ft of this.floatingTexts) ft.draw(ctx);
 
-    if (this.state !== "menu" && this.state !== "gameover") {
+    if (this.state !== "menu" && this.state !== "gameover" && this.state !== "victory") {
       this.player.draw(ctx);
     }
     ctx.restore();

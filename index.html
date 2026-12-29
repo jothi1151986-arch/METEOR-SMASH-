@@ -113,6 +113,22 @@
       <div class="btn-row">
         <button id="resume-btn" class="btn btn-primary" type="button">RESUME</button>
         <button id="pause-restart-btn" class="btn btn-secondary" type="button">RESTART</button>
+        <button id="pause-home-btn" class="btn btn-secondary" type="button">HOME</button>
+      </div>
+    </section>
+
+    <!-- Victory Overlay -->
+    <section id="victory-screen" class="overlay hidden">
+      <h2 class="overlay-title victory">VICTORY!</h2>
+      <p class="subtitle">ALL 5 SECTORS CLEARED</p>
+      <div class="stats">
+        <div><span class="stat-label">SCORE</span><span id="victory-score" class="stat-value">0</span></div>
+        <div><span class="stat-label">BEST</span><span id="victory-best" class="stat-value">0</span></div>
+        <div><span class="stat-label">DESTROYED</span><span id="victory-kills" class="stat-value">0</span></div>
+      </div>
+      <div class="btn-row">
+        <button id="victory-restart-btn" class="btn btn-primary" type="button">PLAY AGAIN</button>
+        <button id="victory-home-btn" class="btn btn-secondary" type="button">HOME</button>
       </div>
     </section>
 
@@ -123,8 +139,12 @@
         <div><span class="stat-label">SCORE</span><span id="final-score" class="stat-value">0</span></div>
         <div><span class="stat-label">BEST</span><span id="final-best" class="stat-value">0</span></div>
         <div><span class="stat-label">WAVE</span><span id="final-wave" class="stat-value">1</span></div>
+        <div><span class="stat-label">DESTROYED</span><span id="final-kills" class="stat-value">0</span></div>
       </div>
-      <button id="restart-btn" class="btn btn-primary" type="button">PLAY AGAIN</button>
+      <div class="btn-row">
+        <button id="restart-btn" class="btn btn-primary" type="button">PLAY AGAIN</button>
+        <button id="gameover-home-btn" class="btn btn-secondary" type="button">HOME</button>
+      </div>
     </section>
   </div>
 

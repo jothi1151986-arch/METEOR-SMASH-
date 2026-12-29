@@ -363,6 +363,11 @@ body {
   text-shadow: 0 0 22px rgba(255, 59, 127, 0.5);
 }
 
+.overlay-title.victory {
+  color: #19f0a2;
+  text-shadow: 0 0 24px rgba(25, 240, 162, 0.55);
+}
+
 .btn-row {
   display: flex;
   gap: 14px;

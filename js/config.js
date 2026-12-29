@@ -38,6 +38,7 @@ export const CONFIG = {
       large:  { radius: 42, speedMin: 55,  speedMax: 95,  score: 20,  nextSize: "medium", splitCount: 2 },
       medium: { radius: 24, speedMin: 85,  speedMax: 145, score: 50,  nextSize: "small",  splitCount: 2 },
       small:  { radius: 13, speedMin: 125, speedMax: 210, score: 100, nextSize: null,     splitCount: 0 },
+      boss:   { radius: 58, speedMin: 36,  speedMax: 52,  score: 300, nextSize: "medium", splitCount: 3, hp: 6 },
     },
     SAFE_SPAWN_DISTANCE: 140,
     BASE_WAVE_COUNT: 4,

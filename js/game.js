@@ -37,6 +37,8 @@ export class Game {
     this.score = 0;
     this.wave = 1;
     this.meteorsDestroyedInLevel = 0;
+    this.totalMeteorsDestroyed = 0;
+    this.nextBossAt = 10;
     this.maxHealth = CONFIG.PLAYER.MAX_HEALTH;
     this.health = this.maxHealth;
     this.highScore = this._loadHighScore();
@@ -284,6 +286,8 @@ export class Game {
     this.score = 0;
     this.wave = 1;
     this.meteorsDestroyedInLevel = 0;
+    this.totalMeteorsDestroyed = 0;
+    this.nextBossAt = 10;
     this.maxHealth = CONFIG.PLAYER.MAX_HEALTH;
     this.health = this.maxHealth;
     this.bullets = [];
@@ -436,19 +440,45 @@ export class Game {
           hitMeteorIndexes.add(mi);
 
           const m = this.meteors[mi];
-          this.score += m.score;
+          m.hp -= 1;
+          if (m.hp > 0) {
+            this._spawnExplosion(m.x, m.y, "#ffb830", 6, 120);
+            this.audio.explosion("small");
+            continue;
+          }
+
+          const bonus = m.isBoss ? 300 : 0;
+          this.score += m.score + bonus;
           if (this.score > this.highScore) {
             this.highScore = this.score;
             this._saveHighScore();
           }
           this._checkWeaponUnlocks();
           this.meteorsDestroyedInLevel += 1;
+          this.totalMeteorsDestroyed = (this.totalMeteorsDestroyed || 0) + 1;
+          this.nextBossAt = this.nextBossAt || 10;
           this._checkLevelObjective();
-          this.floatingTexts.push(new FloatingText(m.x, m.y, `+${m.score}`, m.style?.particleColor || "#ffb830"));
 
-          // 22% chance to drop a collectible power-up
-          if (Math.random() < 0.22) {
+          if (m.isBoss) {
+            this.health = Math.min(this.maxHealth, this.health + 20);
             this.powerups.push(new PowerUp(m.x, m.y));
+            this.floatingTexts.push(new FloatingText(m.x, m.y, `TITAN DEFEATED! +${m.score + bonus}`, "#ffb830"));
+          } else {
+            this.floatingTexts.push(new FloatingText(m.x, m.y, `+${m.score}`, m.style?.particleColor || "#ffb830"));
+            if (Math.random() < 0.22) {
+              this.powerups.push(new PowerUp(m.x, m.y));
+            }
+          }
+
+          // Trigger Special Titan Challenge every 10 meteors destroyed
+          if (this.totalMeteorsDestroyed >= this.nextBossAt) {
+            this.nextBossAt += 10;
+            const boss = new Meteor(this.bounds.width * (0.2 + Math.random() * 0.6), -64, "boss", "lava", {
+              vx: (Math.random() - 0.5) * 40,
+              vy: 42,
+            });
+            this.meteors.push(boss);
+            this.floatingTexts.push(new FloatingText(this.bounds.width / 2, 130, "SPECIAL CHALLENGE: TITAN!", "#ff3b7f"));
           }
           this.audio.explosion(m.size);
           this._spawnExplosion(

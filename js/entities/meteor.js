@@ -45,7 +45,10 @@ export class Meteor {
     this.style = METEOR_TYPES[this.type];
 
     this.radius = spec.radius;
-    this.score = Math.round(spec.score * this.style.scoreMult);
+    this.maxHp = spec.hp || 1;
+    this.hp = this.maxHp;
+    this.isBoss = size === "boss";
+    this.score = this.isBoss ? spec.score : Math.round(spec.score * this.style.scoreMult);
     this.nextSize = spec.nextSize;
     this.splitCount = spec.splitCount;
 
@@ -141,5 +144,24 @@ export class Meteor {
     }
 
     ctx.restore();
+
+    // Boss / Titan HP bar rendered upright above the meteor
+    if (this.isBoss && this.hp < this.maxHp) {
+      const barW = 74;
+      const barH = 7;
+      const bx = this.x - barW / 2;
+      const by = this.y - this.radius - 16;
+      const pct = Math.max(0, this.hp / this.maxHp);
+
+      ctx.save();
+      ctx.fillStyle = "rgba(6, 12, 28, 0.85)";
+      ctx.fillRect(bx, by, barW, barH);
+      ctx.fillStyle = "#ff3b7f";
+      ctx.fillRect(bx, by, barW * pct, barH);
+      ctx.strokeStyle = "#ffb830";
+      ctx.lineWidth = 1;
+      ctx.strokeRect(bx, by, barW, barH);
+      ctx.restore();
+    }
   }
 }

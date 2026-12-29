@@ -19,22 +19,26 @@ export class AudioSystem {
   }
 
   unlock() {
-    if (!this.ctx) {
-      const AudioCtx = window.AudioContext || window.webkitAudioContext;
-      if (AudioCtx) {
-        this.ctx = new AudioCtx();
-        this.sfxGain = this.ctx.createGain();
-        this.musicGain = this.ctx.createGain();
-        this.sfxGain.connect(this.ctx.destination);
-        this.musicGain.connect(this.ctx.destination);
-        this._syncGains();
+    try {
+      if (!this.ctx) {
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        if (AudioCtx) {
+          this.ctx = new AudioCtx();
+          this.sfxGain = this.ctx.createGain();
+          this.musicGain = this.ctx.createGain();
+          this.sfxGain.connect(this.ctx.destination);
+          this.musicGain.connect(this.ctx.destination);
+          this._syncGains();
+        }
       }
-    }
-    if (this.ctx && this.ctx.state === "suspended") {
-      this.ctx.resume().catch(() => {});
-    }
-    if (this.musicEnabled && !this._musicPlaying) {
-      this.startMusic();
+      if (this.ctx && this.ctx.state === "suspended") {
+        this.ctx.resume().catch(() => {});
+      }
+      if (this.musicEnabled && !this._musicPlaying) {
+        this.startMusic();
+      }
+    } catch {
+      // Never block gameplay start if Web Audio is unavailable or restricted
     }
   }
 

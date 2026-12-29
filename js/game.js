@@ -56,6 +56,7 @@ export class Game {
     document.getElementById("resume-btn")?.addEventListener("click", () => this.setState("playing"));
     document.getElementById("pause-restart-btn")?.addEventListener("click", () => this.start());
     document.getElementById("restart-btn")?.addEventListener("click", () => this.start());
+    this.input.bindFireButton(document.getElementById("fire-btn"));
   }
 
   _createStars() {
@@ -143,6 +144,7 @@ export class Game {
       const noseX = this.player.x + Math.cos(this.player.angle) * 18;
       const noseY = this.player.y + Math.sin(this.player.angle) * 18;
       this.bullets.push(new Bullet(noseX, noseY, this.player.angle));
+      this._spawnExplosion(noseX, noseY, "#7bf6ff", 4, 95);
       this.player.markFired();
       this.audio.shoot();
     }

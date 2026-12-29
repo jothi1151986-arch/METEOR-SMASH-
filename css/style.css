@@ -85,6 +85,33 @@ body {
   text-shadow: 0 0 10px rgba(56, 243, 255, 0.45);
 }
 
+/* On-Screen Shooting Button */
+.fire-btn {
+  position: absolute;
+  right: 22px;
+  bottom: 22px;
+  width: 72px;
+  height: 72px;
+  border-radius: 50%;
+  border: 2px solid var(--accent-cyan);
+  background: radial-gradient(circle, rgba(56, 243, 255, 0.28), rgba(5, 16, 40, 0.85));
+  color: var(--text-main);
+  font-family: var(--font-display);
+  font-size: 0.78rem;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  cursor: pointer;
+  box-shadow: 0 0 18px rgba(56, 243, 255, 0.38);
+  transition: transform 0.08s ease, box-shadow 0.12s ease;
+  touch-action: none;
+}
+
+.fire-btn:hover,
+.fire-btn:active {
+  transform: scale(0.95);
+  box-shadow: 0 0 28px rgba(56, 243, 255, 0.8);
+}
+
 /* Overlays */
 .overlay {
   position: absolute;

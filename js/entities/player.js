@@ -13,6 +13,7 @@ export class Player {
     this.angle = -Math.PI / 2; // Pointing up
     this.radius = CONFIG.PLAYER.RADIUS;
     this.fireCooldown = 0;
+    this.muzzleFlashTimer = 0;
     this.invulnerableTimer = CONFIG.PLAYER.INVULNERABLE_TIME;
     this.thrusting = false;
     this.thrustLevel = 0;
@@ -22,6 +23,7 @@ export class Player {
   update(dt, input, bounds) {
     this.engineTime += dt;
     if (this.fireCooldown > 0) this.fireCooldown -= dt;
+    if (this.muzzleFlashTimer > 0) this.muzzleFlashTimer -= dt;
     if (this.invulnerableTimer > 0) this.invulnerableTimer -= dt;
 
     // 8-directional input vector (WASD + Arrow keys)
@@ -76,6 +78,7 @@ export class Player {
 
   markFired() {
     this.fireCooldown = CONFIG.PLAYER.FIRE_COOLDOWN;
+    this.muzzleFlashTimer = 0.08;
   }
 
   isInvulnerable() {
@@ -218,6 +221,20 @@ export class Player {
     ctx.strokeStyle = "#ffb830";
     ctx.lineWidth = 1.6;
     ctx.stroke();
+
+    // 6b. Laser muzzle flash animation
+    if (this.muzzleFlashTimer > 0) {
+      const f = this.muzzleFlashTimer / 0.08;
+      const r = 6 + f * 9;
+      const flashGrad = ctx.createRadialGradient(22, 0, 1, 22, 0, r);
+      flashGrad.addColorStop(0, "#ffffff");
+      flashGrad.addColorStop(0.4, `rgba(56, 243, 255, ${0.85 * f})`);
+      flashGrad.addColorStop(1, "rgba(56, 243, 255, 0)");
+      ctx.fillStyle = flashGrad;
+      ctx.beginPath();
+      ctx.arc(22, 0, r, 0, Math.PI * 2);
+      ctx.fill();
+    }
 
     // 7. Invulnerability energy shield ring
     if (invuln) {

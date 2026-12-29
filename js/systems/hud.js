@@ -17,9 +17,18 @@ export class HudSystem {
     this.finalScoreEl = document.getElementById("final-score");
     this.finalBestEl = document.getElementById("final-best");
     this.finalWaveEl = document.getElementById("final-wave");
+    this._lastScore = 0;
   }
 
   update({ score, wave, lives, highScore }) {
+    if (score > this._lastScore && this.scoreEl) {
+      this.scoreEl.classList.remove("score-pop");
+      void this.scoreEl.offsetWidth;
+      this.scoreEl.classList.add("score-pop");
+      setTimeout(() => this.scoreEl.classList.remove("score-pop"), 160);
+    }
+    this._lastScore = score;
+
     this.scoreEl.textContent = String(score);
     this.waveEl.textContent = String(wave);
     this.livesEl.textContent = String(Math.max(0, lives));

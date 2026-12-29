@@ -6,6 +6,7 @@ import { Meteor } from "./entities/meteor.js";
 import { Bullet } from "./entities/bullet.js";
 import { Particle } from "./entities/particle.js";
 import { Explosion } from "./entities/explosion.js";
+import { FloatingText } from "./entities/floatingText.js";
 import { circlesCollide } from "./systems/collision.js";
 import { spawnWave } from "./systems/spawner.js";
 import { HudSystem } from "./systems/hud.js";
@@ -39,6 +40,7 @@ export class Game {
     this.bullets = [];
     this.particles = [];
     this.explosions = [];
+    this.floatingTexts = [];
     this.shakeTime = 0;
     this.shakeIntensity = 0;
 
@@ -117,6 +119,7 @@ export class Game {
     this.bullets = [];
     this.particles = [];
     this.explosions = [];
+    this.floatingTexts = [];
     this.shakeTime = 0;
     this.shakeIntensity = 0;
     this.player.reset(this.bounds.width / 2, this.bounds.height / 2);
@@ -181,6 +184,9 @@ export class Game {
     for (const e of this.explosions) e.update(dt);
     this.explosions = this.explosions.filter((e) => !e.dead);
 
+    for (const ft of this.floatingTexts) ft.update(dt);
+    this.floatingTexts = this.floatingTexts.filter((ft) => !ft.dead);
+
     if (this.shakeTime > 0) this.shakeTime = Math.max(0, this.shakeTime - dt);
 
     this._handleCollisions();
@@ -226,6 +232,7 @@ export class Game {
             this.highScore = this.score;
             this._saveHighScore();
           }
+          this.floatingTexts.push(new FloatingText(m.x, m.y, `+${m.score}`, m.style?.particleColor || "#ffb830"));
           this.audio.explosion(m.size);
           this._spawnExplosion(
             m.x,
@@ -287,6 +294,7 @@ export class Game {
     for (const b of this.bullets) b.draw(ctx);
     for (const e of this.explosions) e.draw(ctx);
     for (const p of this.particles) p.draw(ctx);
+    for (const ft of this.floatingTexts) ft.draw(ctx);
 
     if (this.state !== "menu" && this.state !== "gameover") {
       this.player.draw(ctx);

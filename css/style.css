@@ -83,6 +83,12 @@ body {
   font-weight: 700;
   color: var(--accent-cyan);
   text-shadow: 0 0 10px rgba(56, 243, 255, 0.45);
+  transition: transform 0.14s ease, color 0.14s ease;
+}
+
+.hud-value.score-pop {
+  transform: scale(1.22);
+  color: var(--accent-amber);
 }
 
 /* On-Screen Shooting Button */

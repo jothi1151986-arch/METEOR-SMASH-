@@ -24,17 +24,31 @@ export class Player {
     if (this.fireCooldown > 0) this.fireCooldown -= dt;
     if (this.invulnerableTimer > 0) this.invulnerableTimer -= dt;
 
-    if (input.left) this.angle -= CONFIG.PLAYER.ROTATION_SPEED * dt;
-    if (input.right) this.angle += CONFIG.PLAYER.ROTATION_SPEED * dt;
-
-    this.thrusting = input.thrust;
-    const targetThrust = this.thrusting ? 1 : 0;
-    this.thrustLevel += (targetThrust - this.thrustLevel) * Math.min(1, dt * 12);
+    // 8-directional input vector (WASD + Arrow keys)
+    let moveX = (input.right ? 1 : 0) - (input.left ? 1 : 0);
+    let moveY = (input.down ? 1 : 0) - (input.up ? 1 : 0);
+    const inputLen = Math.hypot(moveX, moveY);
+    this.thrusting = inputLen > 0;
 
     if (this.thrusting) {
-      this.vx += Math.cos(this.angle) * CONFIG.PLAYER.THRUST * dt;
-      this.vy += Math.sin(this.angle) * CONFIG.PLAYER.THRUST * dt;
+      moveX /= inputLen;
+      moveY /= inputLen;
+
+      // Smooth acceleration in the desired direction
+      const accel = CONFIG.PLAYER.THRUST * 2.2;
+      this.vx += moveX * accel * dt;
+      this.vy += moveY * accel * dt;
+
+      // Smoothly rotate warship nose toward movement direction
+      const targetAngle = Math.atan2(moveY, moveX);
+      let diff = targetAngle - this.angle;
+      while (diff > Math.PI) diff -= Math.PI * 2;
+      while (diff < -Math.PI) diff += Math.PI * 2;
+      this.angle += diff * Math.min(1, dt * 12);
     }
+
+    const targetThrust = this.thrusting ? 1 : 0;
+    this.thrustLevel += (targetThrust - this.thrustLevel) * Math.min(1, dt * 12);
 
     // Clamp max speed
     const speed = Math.hypot(this.vx, this.vy);
@@ -44,17 +58,16 @@ export class Player {
       this.vy *= scale;
     }
 
-    // Apply frame-rate-independent damping
-    const damping = Math.pow(CONFIG.PLAYER.FRICTION, dt * 60);
+    // Apply smooth frame-rate-independent damping
+    const damping = Math.pow(this.thrusting ? 0.94 : 0.88, dt * 60);
     this.vx *= damping;
     this.vy *= damping;
 
     this.x += this.vx * dt;
     this.y += this.vy * dt;
 
-    if (CONFIG.FEATURES.SCREEN_WRAP) {
-      this._wrap(bounds);
-    }
+    // Prevent the warship from leaving the game screen
+    this._clampToBounds(bounds);
   }
 
   canFire() {
@@ -69,11 +82,23 @@ export class Player {
     return this.invulnerableTimer > 0;
   }
 
-  _wrap(bounds) {
-    if (this.x < -this.radius) this.x = bounds.width + this.radius;
-    else if (this.x > bounds.width + this.radius) this.x = -this.radius;
-    if (this.y < -this.radius) this.y = bounds.height + this.radius;
-    else if (this.y > bounds.height + this.radius) this.y = -this.radius;
+  _clampToBounds(bounds) {
+    const pad = this.radius + 4;
+    if (this.x < pad) {
+      this.x = pad;
+      if (this.vx < 0) this.vx = 0;
+    } else if (this.x > bounds.width - pad) {
+      this.x = bounds.width - pad;
+      if (this.vx > 0) this.vx = 0;
+    }
+
+    if (this.y < pad) {
+      this.y = pad;
+      if (this.vy < 0) this.vy = 0;
+    } else if (this.y > bounds.height - pad) {
+      this.y = bounds.height - pad;
+      if (this.vy > 0) this.vy = 0;
+    }
   }
 
   draw(ctx) {

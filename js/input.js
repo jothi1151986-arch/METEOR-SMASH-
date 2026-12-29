@@ -37,6 +37,14 @@ export class InputHandler {
     return codes.some((code) => this.keys.has(code));
   }
 
+  get up() {
+    return this.isDown("ArrowUp", "KeyW");
+  }
+
+  get down() {
+    return this.isDown("ArrowDown", "KeyS");
+  }
+
   get left() {
     return this.isDown("ArrowLeft", "KeyA");
   }
@@ -46,7 +54,7 @@ export class InputHandler {
   }
 
   get thrust() {
-    return this.isDown("ArrowUp", "KeyW");
+    return this.up || this.down || this.left || this.right;
   }
 
   get fire() {

@@ -228,6 +228,27 @@ export class Game {
 
   _bindUI() {
     document.getElementById("start-btn")?.addEventListener("click", () => this.start());
+    document.getElementById("open-levels-btn")?.addEventListener("click", () => {
+      this._renderLevelSelect();
+      this.setState("levels");
+    });
+    document.getElementById("levels-play-btn")?.addEventListener("click", () => this.start());
+    document.getElementById("levels-back-btn")?.addEventListener("click", () => this.setState("menu"));
+
+    document.getElementById("open-instructions-btn")?.addEventListener("click", () => this.setState("instructions"));
+    document.getElementById("instructions-back-btn")?.addEventListener("click", () => this.setState("menu"));
+
+    document.getElementById("open-settings-btn")?.addEventListener("click", () => this.setState("settings"));
+    document.getElementById("settings-back-btn")?.addEventListener("click", () => this.setState("menu"));
+
+    this.shakeEnabled = true;
+    document.getElementById("toggle-sound")?.addEventListener("change", (e) => {
+      this.audio.enabled = Boolean(e.target.checked);
+    });
+    document.getElementById("toggle-shake")?.addEventListener("change", (e) => {
+      this.shakeEnabled = Boolean(e.target.checked);
+    });
+
     document.getElementById("resume-btn")?.addEventListener("click", () => this.setState("playing"));
     document.getElementById("pause-restart-btn")?.addEventListener("click", () => this.start());
     document.getElementById("restart-btn")?.addEventListener("click", () => this.start());
@@ -540,7 +561,7 @@ export class Game {
   render() {
     const ctx = this.ctx;
     ctx.save();
-    if (this.shakeTime > 0) {
+    if (this.shakeTime > 0 && this.shakeEnabled !== false) {
       const dx = (Math.random() - 0.5) * 2 * this.shakeIntensity;
       const dy = (Math.random() - 0.5) * 2 * this.shakeIntensity;
       ctx.translate(dx, dy);

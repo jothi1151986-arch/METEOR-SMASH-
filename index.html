@@ -41,17 +41,70 @@
     <!-- On-Screen Shooting Button (shown during gameplay) -->
     <button id="fire-btn" class="fire-btn hidden" type="button" aria-label="Fire Laser">FIRE</button>
 
-    <!-- Title / Menu Overlay -->
+    <!-- Title / Main Menu Overlay -->
     <section id="menu-screen" class="overlay">
       <h1 class="title">METEOR<br /><span>SMASH</span></h1>
-      <p class="subtitle">SELECT SECTOR &bull; UNLOCK ALL 5 LEVELS</p>
-      <div id="level-select" class="level-select" aria-label="Level Selection"></div>
-      <button id="start-btn" class="btn btn-primary" type="button">PLAY</button>
+      <p class="subtitle">SCI-FI 2D ARCADE SHOOTER</p>
+      <div class="menu-buttons">
+        <button id="start-btn" class="btn btn-primary" type="button">PLAY</button>
+        <button id="open-levels-btn" class="btn btn-secondary" type="button">LEVELS</button>
+        <button id="open-instructions-btn" class="btn btn-secondary" type="button">INSTRUCTIONS</button>
+        <button id="open-settings-btn" class="btn btn-secondary" type="button">SETTINGS</button>
+      </div>
       <div class="controls-hint">
         <span><kbd>WASD</kbd> or <kbd>Arrows</kbd> Move</span>
         <span><kbd>SPACE</kbd> Fire</span>
+        <span><kbd>1-4</kbd> Weapons</span>
         <span><kbd>P</kbd> Pause</span>
       </div>
+    </section>
+
+    <!-- Levels Overlay -->
+    <section id="levels-screen" class="overlay hidden">
+      <h2 class="overlay-title">SELECT LEVEL</h2>
+      <p class="subtitle">COMPLETE OBJECTIVES TO UNLOCK NEW SECTORS</p>
+      <div id="level-select" class="level-select" aria-label="Level Selection"></div>
+      <div class="btn-row">
+        <button id="levels-play-btn" class="btn btn-primary" type="button">PLAY SELECTED</button>
+        <button id="levels-back-btn" class="btn btn-secondary" type="button">BACK</button>
+      </div>
+    </section>
+
+    <!-- Instructions Overlay -->
+    <section id="instructions-screen" class="overlay hidden">
+      <h2 class="overlay-title">INSTRUCTIONS</h2>
+      <div class="info-grid">
+        <div class="info-card">
+          <h3>CONTROLS</h3>
+          <p><kbd>WASD</kbd> / <kbd>Arrows</kbd> — Move in all directions</p>
+          <p><kbd>Space</kbd> / <strong>FIRE</strong> button — Shoot lasers</p>
+          <p><kbd>1</kbd>–<kbd>4</kbd> — Switch unlocked weapons</p>
+          <p><kbd>P</kbd> / <kbd>Esc</kbd> — Pause / Resume</p>
+        </div>
+        <div class="info-card">
+          <h3>OBJECTIVES</h3>
+          <p>Destroy meteors for points &amp; unlock new weapons.</p>
+          <p>Collect <strong>Shield</strong>, <strong>Overdrive</strong>, <strong>Tri-Boost</strong> &amp; <strong>Repair</strong> drops.</p>
+          <p>Defeat <strong>Titan Meteors</strong> every 10 kills for huge rewards.</p>
+        </div>
+      </div>
+      <button id="instructions-back-btn" class="btn btn-secondary" type="button">BACK</button>
+    </section>
+
+    <!-- Settings Overlay -->
+    <section id="settings-screen" class="overlay hidden">
+      <h2 class="overlay-title">SETTINGS</h2>
+      <div class="settings-list">
+        <label class="setting-row">
+          <span>Sound Effects</span>
+          <input id="toggle-sound" type="checkbox" checked />
+        </label>
+        <label class="setting-row">
+          <span>Screen Shake</span>
+          <input id="toggle-shake" type="checkbox" checked />
+        </label>
+      </div>
+      <button id="settings-back-btn" class="btn btn-secondary" type="button">BACK</button>
     </section>
 
     <!-- Pause Overlay -->

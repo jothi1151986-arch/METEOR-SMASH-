@@ -14,6 +14,9 @@ export class HudSystem {
     this.bestEl = document.getElementById("hud-best");
 
     this.menuScreen = document.getElementById("menu-screen");
+    this.levelsScreen = document.getElementById("levels-screen");
+    this.instructionsScreen = document.getElementById("instructions-screen");
+    this.settingsScreen = document.getElementById("settings-screen");
     this.pauseScreen = document.getElementById("pause-screen");
     this.gameoverScreen = document.getElementById("gameover-screen");
 
@@ -46,10 +49,14 @@ export class HudSystem {
   }
 
   setState(state, stats = null) {
+    const isMenuLike = ["menu", "levels", "instructions", "settings"].includes(state);
     this.menuScreen.classList.toggle("hidden", state !== "menu");
+    this.levelsScreen?.classList.toggle("hidden", state !== "levels");
+    this.instructionsScreen?.classList.toggle("hidden", state !== "instructions");
+    this.settingsScreen?.classList.toggle("hidden", state !== "settings");
     this.pauseScreen.classList.toggle("hidden", state !== "paused");
     this.gameoverScreen.classList.toggle("hidden", state !== "gameover");
-    this.hud.classList.toggle("hidden", state === "menu");
+    this.hud.classList.toggle("hidden", isMenuLike);
     this.powerupHud?.classList.toggle("hidden", state !== "playing");
     this.weaponBar?.classList.toggle("hidden", state !== "playing");
     this.fireBtn?.classList.toggle("hidden", state !== "playing");
